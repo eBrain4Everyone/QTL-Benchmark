@@ -1,0 +1,1 @@
+epoch,train_loss,train_acc,test_loss,test_acc,precision,recall,f1_score,auc,epoch_time_sec
