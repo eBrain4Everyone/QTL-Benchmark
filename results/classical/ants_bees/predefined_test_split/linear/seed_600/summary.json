@@ -1,0 +1,68 @@
+{
+  "config": {
+    "dataset": "Hymenoptera Ants vs Bees",
+    "regime": "predefined_test_split",
+    "num_classes": 2,
+    "class_names": [
+      "ants",
+      "bees"
+    ],
+    "output_dir": "/scratch/sr7849/QC/results/classical/ants_bees",
+    "epochs": 80,
+    "batch_size": 32,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0,
+    "num_workers": 16,
+    "device": "cpu",
+    "seeds": [
+      42,
+      123,
+      600
+    ],
+    "heads": [
+      "linear",
+      "mlp"
+    ],
+    "mlp_hidden_dim": 128
+  },
+  "results": {
+    "dataset": "Hymenoptera Ants vs Bees",
+    "regime": "predefined_test_split",
+    "head": "linear",
+    "seed": 600,
+    "best_epoch": 79,
+    "best_val_loss": 0.05121207901754895,
+    "epochs_completed": 80,
+    "train_samples": 207,
+    "validation_samples": 37,
+    "test_samples": 153,
+    "total_parameters": 11177538,
+    "trainable_parameters": 1026,
+    "quantum_parameters": 0,
+    "training_seconds": 183.8620407283306,
+    "inference_seconds_total": 2.1850724443793297,
+    "inference_ms_per_sample": 14.281519244309344,
+    "peak_gpu_memory_mb": 0.0,
+    "device": "cpu",
+    "accuracy": 0.9411764705882353,
+    "precision_weighted": 0.9420527800161161,
+    "recall_weighted": 0.9411764705882353,
+    "f1_weighted": 0.9412521797942224,
+    "precision_macro": 0.9401541095890411,
+    "recall_macro": 0.9424268502581756,
+    "f1_macro": 0.9409241065682783,
+    "roc_auc_weighted_ovr": 0.9827882960413081,
+    "roc_auc_macro_ovr": 0.9827882960413081,
+    "cross_entropy": 0.1644134982066533
+  },
+  "confusion_matrix": [
+    [
+      67,
+      3
+    ],
+    [
+      6,
+      77
+    ]
+  ]
+}

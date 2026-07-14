@@ -1,0 +1,34 @@
+{
+  "dataset": "CIFAR-10",
+  "regime": "full",
+  "num_classes": 10,
+  "class_names": [
+    "airplane",
+    "automobile",
+    "bird",
+    "cat",
+    "deer",
+    "dog",
+    "frog",
+    "horse",
+    "ship",
+    "truck"
+  ],
+  "output_dir": "/scratch/sr7849/QC/results/classical_noncache/cifar10",
+  "epochs": 80,
+  "batch_size": 32,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0,
+  "num_workers": 12,
+  "device": "cuda",
+  "seeds": [
+    42,
+    123,
+    600
+  ],
+  "heads": [
+    "linear",
+    "mlp"
+  ],
+  "mlp_hidden_dim": 128
+}

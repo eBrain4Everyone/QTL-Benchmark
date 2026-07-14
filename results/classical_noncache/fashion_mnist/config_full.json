@@ -1,0 +1,34 @@
+{
+  "dataset": "Fashion-MNIST",
+  "regime": "full",
+  "num_classes": 10,
+  "class_names": [
+    "T-shirt/top",
+    "Trouser",
+    "Pullover",
+    "Dress",
+    "Coat",
+    "Sandal",
+    "Shirt",
+    "Sneaker",
+    "Bag",
+    "Ankle boot"
+  ],
+  "output_dir": "/scratch/sr7849/QC/results/classical_noncache/fashion_mnist",
+  "epochs": 80,
+  "batch_size": 32,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0,
+  "num_workers": 12,
+  "device": "cuda",
+  "seeds": [
+    42,
+    123,
+    600
+  ],
+  "heads": [
+    "linear",
+    "mlp"
+  ],
+  "mlp_hidden_dim": 128
+}
