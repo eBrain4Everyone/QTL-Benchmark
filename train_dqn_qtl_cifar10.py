@@ -50,9 +50,10 @@ Outputs:
 - config.json:
   Complete experiment configuration.
 
-Although some names contain "DQN-QTL", this is a supervised hybrid quantum
-transfer-learning classifier. It does not implement a reinforcement-learning
-DQN agent, Q-learning, replay memory, or action selection.
+Here, DQN refers to the Dressed Quantum Network architecture adopted from the
+original dementia-detection paper. The architecture combines a classical
+pre-net, angle encoding, a variational quantum circuit, quantum measurements,
+and a classical post-net within a quantum transfer-learning framework.
 """
 
 import argparse
