@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Hybrid Quantum Transfer Learning for CIFAR-10 Classification
+train_dqn_qtl_cifar10.py
 =============================================================
 
 This script trains and evaluates a hybrid classical–quantum image classifier
