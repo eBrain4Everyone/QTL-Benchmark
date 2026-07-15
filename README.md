@@ -4,10 +4,6 @@ A controlled benchmark for evaluating representative **Quantum Transfer Learning
 
 This repository accompanies the paper **“Towards Fair Benchmarking of Quantum Transfer Learning.”** It contains the implementations, HPC launchers, classical baselines, saved experimental runs, and result-processing utilities used to compare multiple QTL families.
 
-The benchmark focuses on a simple question:
-
-> When the classical backbone and experimental protocol are controlled, how do different quantum transfer strategies compare in predictive performance, circuit design, parameter cost, and training time?
-
 ---
 
 ## Overview
