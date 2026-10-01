@@ -1,35 +1,41 @@
-# Towards Fair Benchmarking of Quantum Transfer Learning
+# QTL-Benchmark: Towards Fair Benchmarking of Quantum Transfer Learning for Visual Classification
 
-A controlled benchmark for evaluating representative **Quantum Transfer Learning (QTL)** methods under shared datasets, classical feature extraction, training settings, and reporting metrics.
+[![Paper](https://img.shields.io/badge/Paper-arXiv-b31b1b.svg)](https://arxiv.org/abs/2605.19417)
+[![Conference](https://img.shields.io/badge/Conference-QAI%202026-blue)](https://qai.ieee.org/)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-This repository accompanies the paper **“Towards Fair Benchmarking of Quantum Transfer Learning.”** It contains the implementations, HPC launchers, classical baselines, saved experimental runs, and result-processing utilities used to compare multiple QTL families.
+This repository contains the code for the paper **"Towards Fair Benchmarking of Quantum Transfer Learning for Visual Classification,"** accepted at the **2026 IEEE International Conference on Quantum Artificial Intelligence (QAI 2026)**.
+
+QTL-Benchmark provides a controlled framework for evaluating representative **Quantum Transfer Learning (QTL)** methods under shared datasets, pretrained classical feature extraction, training settings, and evaluation metrics. This repository contains the implementations of the evaluated QTL methods, classical baselines, HPC launchers, saved experimental runs, and result-processing utilities used in the study.
 
 ---
 
 ## Overview
 
-Quantum transfer learning uses a pretrained classical model to extract useful representations before passing a compressed version of those representations through a trainable quantum circuit. This is a practical near-term QML setting because the quantum component operates on compact features rather than raw high-dimensional images.
+Quantum Transfer Learning combines pretrained classical feature extractors with trainable quantum models. In this benchmark, a pretrained **ResNet-18** extracts image representations, which are then processed by method-specific feature reduction or encoding modules before entering a parameterized quantum circuit.
 
 The benchmark compares five QTL families:
 
 - **DQN-QTL** — Dressed Quantum Network transfer learning
 - **QPIE-inspired QTL** — multi-axis quantum feature encoding
 - **AE-CQTL / TLQNN** — amplitude-encoded classical-quantum transfer learning
-- **PVCQTL** — post-variational transfer with structured quantum measurements
+- **PVCQTL** — post-variational quantum transfer learning
 - **ED-QTL** — ensemble-distillation quantum transfer learning
 
-The two main datasets are:
+The main datasets are:
 
-- **Fashion-MNIST**, representing structured grayscale multiclass classification
-- **Hymenoptera Ants vs Bees**, representing low-data natural-image transfer learning
+- **Fashion-MNIST**
+- **Hymenoptera Ants vs Bees**
 
-**CIFAR-10** is included as an additional evaluation setting for selected configurations. Because every QTL family was not evaluated on CIFAR-10, those results should be treated as configuration-level evidence rather than a complete cross-family leaderboard.
+Selected configurations are also evaluated on **CIFAR-10**.
+
+The benchmark reports predictive performance alongside resource-related properties, including the number of trainable parameters, quantum parameters, qubits, circuit depth, circuit size, and training time.
 
 ---
 
-## Shared Benchmark Pipeline
+## Benchmark Pipeline
 
-All methods follow the same high-level transfer-learning structure whenever possible:
+The evaluated methods follow the same high-level transfer-learning pipeline whenever applicable:
 
 ```text
 Input image
@@ -49,56 +55,61 @@ Quantum measurements
 Classical classification layer
 ```
 
-The pretrained ResNet-18 feature extractor is frozen in the main experiments. This helps isolate the effect of the QTL head instead of mixing quantum-head behavior with full end-to-end retraining of the classical backbone.
+The pretrained ResNet-18 backbone is frozen in the main experiments so that the comparison focuses on differences between the QTL heads.
 
-### Shared experimental constants
+### Main Experimental Settings
 
-| Setting | Main benchmark choice |
+| Setting | Value |
 |---|---|
 | Backbone | ImageNet-pretrained ResNet-18 |
 | Backbone output | 512 features |
-| Backbone training | Frozen by default |
+| Backbone training | Frozen |
 | Input resolution | 224 × 224 |
 | Optimizer | Adam |
 | Learning rate | `1e-3` |
 | Batch size | `32` |
-| Maximum training budget | Up to `80` epochs |
+| Maximum training budget | 80 epochs |
 | Main qubit settings | 4 and 6 qubits |
 | Main circuit depth | 2 |
-| Depth study | `{2, 4, 6}` for AE-CQTL |
-| Repeated-run seeds | `{42, 123, 600}` when feasible |
+| AE-CQTL depth study | 2, 4, and 6 |
+| Repeated-run seeds | 42, 123, and 600 |
 | Quantum framework | PennyLane with PyTorch |
 | Default simulator | `default.qubit` |
 | Main loss | Cross-entropy |
 
-Some configurations stopped before the full 80-epoch budget because further training produced no measurable improvement or simulation cost became prohibitive. The actual number of completed epochs is recorded in each run directory.
+Some configurations stop before the full 80-epoch budget when additional training does not improve the measured performance or simulation cost becomes too high. The completed number of epochs is recorded in the corresponding run directory.
 
 ---
 
-## Compared QTL Methods
+## QTL Methods
 
 ### DQN-QTL
 
-In this repository, **DQN means Dressed Quantum Network**, not a reinforcement-learning Deep Q-Network.
+In this repository, **DQN** refers to **Dressed Quantum Network**, not a Deep Q-Network.
 
-DQN-QTL uses a classical pre-network to reduce the 512 ResNet features to the number of qubits. The reduced values are angle-encoded using `RY` rotations and processed by trainable rotation layers with cyclic CNOT entanglement. Pauli-Z expectation values are measured and passed to a final classical classifier.
+DQN-QTL uses a classical pre-network to reduce the 512-dimensional ResNet feature representation to the number of qubits. The reduced features are encoded using `RY` rotations and processed by trainable rotation layers with cyclic CNOT entanglement.
 
-This serves as the compact baseline QTL strategy in the benchmark.
+Pauli-Z expectation values are measured and passed to a classical classification layer.
 
-Relevant scripts follow the naming pattern:
+Relevant files follow the naming pattern:
 
 ```text
 train_dqn_qtl_<dataset>.py
 run_dqn_*.sbatch
 ```
 
+---
+
 ### QPIE-Inspired QTL
 
-The QPIE-inspired implementation evaluates whether richer input encoding improves transfer from pretrained features. A classical reducer produces three values per qubit, which are encoded through `RX`, `RY`, and `RZ` rotations before the variational circuit.
+The QPIE-inspired implementation studies richer input encoding for quantum transfer learning.
 
-This is a **simplified QPIE-inspired adaptation**, not a complete reproduction of the original QPIE architecture.
+A classical reducer generates three values per qubit, which are encoded using: RX, RY, and RZ
+rotations before the variational quantum circuit.
 
-Look for:
+This implementation is a simplified QPIE-inspired adaptation used within the shared benchmarking framework.
+
+Relevant files include:
 
 ```text
 train_simplified_qpie_<dataset>.py
@@ -106,13 +117,19 @@ run_qpie_qtl_hpc.sbatch
 simplified_qpie_qtl_*/
 ```
 
+---
+
 ### AE-CQTL / TLQNN
 
-AE-CQTL uses amplitude encoding to place the complete 512-dimensional ResNet feature vector into a quantum state. Since `512 = 2^9`, this family uses **9 qubits**.
+AE-CQTL uses amplitude encoding to map the full **512-dimensional** ResNet representation into a quantum state.
 
-The TLQNN-style circuit applies repeated blocks of Hadamard gates, trainable rotations, and cyclic CNOT entanglement. It is evaluated at depths 2, 4, and 6 to study circuit-depth sensitivity.
+Since: 512 = 2^9, this method uses **9 qubits**.
 
-Look for:
+The TLQNN-style circuit applies repeated blocks containing Hadamard gates, trainable rotations, and cyclic CNOT entanglement.
+
+Circuit depths of: 2, 4, and 6 are evaluated to study sensitivity to circuit depth.
+
+Relevant files include:
 
 ```text
 train_tlqnn_<dataset>.py
@@ -121,16 +138,20 @@ runs_tlqnn*/
 summarize_tlqnn_results.py
 ```
 
+---
+
 ### PVCQTL
 
-PVCQTL focuses on post-variational quantum feature extraction and structured observable measurements. Two versions are included:
+PVCQTL studies post-variational quantum feature extraction using structured quantum measurements.
 
-- **Modified PVCQTL**, which emphasizes structured multi-qubit Pauli observables
-- **Variational PVCQTL**, which adds a shallow trainable ansatz before structured measurement
+Two configurations are included:
 
-These experiments test whether observable construction and post-variational processing provide useful information beyond standard single-qubit Pauli-Z readout.
+- **Modified PVCQTL**, using structured multi-qubit Pauli observables
+- **Variational PVCQTL**, adding a shallow trainable ansatz before structured measurement
 
-Look for:
+These experiments examine how observable construction and post-variational processing affect the learned representation compared with standard single-qubit Pauli-Z measurements.
+
+Relevant files include:
 
 ```text
 train_pvcqtl_modified_*.py
@@ -139,18 +160,28 @@ run_variational_array.sbatch
 runs_pvcqtl_*/
 ```
 
+---
+
 ### ED-QTL
 
-ED-QTL trains a quantum student using both ground-truth labels and soft predictions from an ensemble of classical teachers. The teacher ensemble uses ResNet-18, ResNet-34, and DenseNet-121, with their logits averaged before computing the distillation objective.
+ED-QTL trains a quantum student model using both ground-truth labels and soft predictions from an ensemble of classical teacher models.
 
-The main distillation constants are:
+The teacher ensemble consists of:
 
-| Constant | Value |
+- ResNet-18
+- ResNet-34
+- DenseNet-121
+
+Teacher logits are averaged before computing the distillation objective.
+
+The main distillation settings are:
+
+| Setting | Value |
 |---|---:|
 | Temperature | `2.0` |
 | Distillation weight | `0.4` |
 
-Look for:
+Relevant files include:
 
 ```text
 train_ensemble_distill_qnn_<dataset>.py
@@ -160,25 +191,27 @@ ensemble_distill_qnn_*/
 
 ---
 
-## Datasets and Preprocessing
+## Datasets
 
 ### Fashion-MNIST
 
-- 10 clothing classes
-- Original 28 × 28 grayscale images
-- Converted to three channels for ResNet-18
-- Resized to 224 × 224
-- Official train/test split
-- Selected 4-qubit experiments use a class-balanced 10,000-sample training subset to manage simulation cost
+Fashion-MNIST contains 10 clothing classes.
 
-### Ants vs Bees
+For the QTL pipeline:
 
-- Binary natural-image classification
-- Uses the standard Hymenoptera `train/` and `val/` split
-- Training augmentation includes horizontal flipping and small random rotations
-- Represents the low-data transfer-learning setting
+- Original images are 28 × 28 grayscale
+- Images are converted to three channels
+- Images are resized to 224 × 224
+- The official train/test split is used
+- Selected 4-qubit experiments use a balanced 10,000-sample training subset to reduce simulation cost
 
-Expected structure:
+---
+
+### Hymenoptera Ants vs Bees
+
+The Hymenoptera dataset provides a binary natural-image classification task.
+
+The benchmark uses the standard:
 
 ```text
 hymenoptera_data/
@@ -190,24 +223,37 @@ hymenoptera_data/
     └── bees/
 ```
 
+split.
+
+Training augmentation includes horizontal flipping and small random rotations.
+
 Some scripts contain the original HPC dataset path:
 
 ```text
 /scratch/sr7849/data/hymenoptera_data
 ```
 
-Update that path before running on a different machine.
+Update this path before running the code on another system.
+
+---
 
 ### CIFAR-10
 
-- 10 natural-image classes
-- Official train/test split
-- Resized to 224 × 224
-- Used only for selected DQN-QTL and AE-CQTL configurations in the paper
+CIFAR-10 contains 10 natural-image classes.
 
-### Normalization
+The benchmark uses:
 
-All datasets use ImageNet normalization for compatibility with the pretrained ResNet-18:
+- The official train/test split
+- Images resized to 224 × 224
+- Selected DQN-QTL and AE-CQTL configurations
+
+CIFAR-10 experiments cover selected configurations only and do not include every QTL family.
+
+---
+
+## Preprocessing
+
+All datasets use ImageNet normalization to match the pretrained ResNet-18 backbone:
 
 ```python
 mean = [0.485, 0.456, 0.406]
@@ -216,13 +262,39 @@ std = [0.229, 0.224, 0.225]
 
 ---
 
-## Repository Guide
+## Repository Structure
 
-The repository includes both source files and generated run folders at the top level. The following overview is intended to help with navigation without documenting every individual file.
+The repository contains training scripts, Slurm launchers, baseline implementations, run directories, and analysis utilities.
 
-### Training code
+```text
+QTL-Benchmark/
+├── train_dqn_qtl_*.py
+├── train_simplified_qpie_*.py
+├── train_tlqnn_*.py
+├── train_pvcqtl_*.py
+├── train_ensemble_distill_qnn_*.py
+│
+├── classical_baseline_common.py
+├── classical_cached_common.py
+│
+├── run_dqn_*.sbatch
+├── run_qpie_*.sbatch
+├── run_tlqnn_*.sbatch
+├── run_variational_*.sbatch
+├── run_ensemble_*.sbatch
+│
+├── results/
+│
+├── dqn_qtl_*_runs/
+├── simplified_qpie_qtl_*/
+├── runs_tlqnn*/
+├── runs_pvcqtl_*/
+└── ensemble_distill_qnn_*/
+```
 
-Training scripts generally begin with `train_` and identify both the method and dataset:
+### Training Scripts
+
+Training files generally follow:
 
 ```text
 train_dqn_qtl_*.py
@@ -232,13 +304,13 @@ train_pvcqtl_*.py
 train_ensemble_distill_qnn_*.py
 ```
 
-Start here when inspecting a model’s architecture, preprocessing, configurable arguments, loss, optimizer, or checkpoint behavior.
+These files contain the corresponding model architecture, preprocessing pipeline, optimization settings, and checkpoint logic.
 
-### HPC launchers
+### HPC Launchers
 
-Files ending in `.sbatch` contain the Slurm resource requests and commands used to launch experiments on the HPC cluster.
+Slurm launchers use the `.sbatch` extension.
 
-Common patterns include:
+Common naming patterns include:
 
 ```text
 run_dqn_*.sbatch
@@ -250,54 +322,31 @@ sbatch_cached_*.sbatch
 sbatch_noncache_resumable_*.sbatch
 ```
 
-Array launchers usually map array indices to seeds, qubit counts, depths, or method variants. Inspect the mapping inside the launcher before submitting it.
+Array launchers may map array indices to seeds, qubit counts, circuit depths, or model variants.
 
-### Saved run directories
+### Results
 
-Folders containing terms such as `runs`, a method name, seed, qubit count, or depth usually contain generated experiment outputs:
-
-```text
-dqn_qtl_*_runs/
-simplified_qpie_qtl_*/
-runs_tlqnn*/
-runs_pvcqtl_*/
-ensemble_distill_qnn_*/
-run_0_seed_42_q4_d2/
-```
-
-These directories are useful for inspecting completed configurations, epoch logs, final metrics, and saved models. They are not separate model implementations.
-
-### Results and analysis
-
-The main processed outputs are collected under:
+Processed results are collected under:
 
 ```text
 results/
 ```
 
-Supporting utilities include scripts for:
+Additional scripts are provided for:
 
-- Combining run outputs into CSV files
-- Calculating mean, standard deviation, and variance
-- Summarizing TLQNN experiments
-- Plotting method- or dataset-specific results
-- Loading saved QML models for inference
-
-Look for filenames containing:
-
-```text
-aggregate
-summarize
-results_csv
-plot
-infer
-```
+- aggregating experiment outputs;
+- computing mean and standard deviation;
+- summarizing TLQNN experiments;
+- plotting method- and dataset-specific results;
+- loading saved QML models for inference.
 
 ---
 
 ## Classical Baselines
 
-The repository also includes classical transfer-learning baselines that use the same frozen ResNet-18 representation. These baselines help determine how much performance comes from the pretrained classical backbone and whether a QTL head offers useful behavior beyond a simpler classical readout.
+The repository includes classical transfer-learning baselines that use the same frozen ResNet-18 representation.
+
+These baselines provide a reference for comparing the QTL heads against classical classifiers trained on the same pretrained features.
 
 Relevant files include:
 
@@ -308,57 +357,77 @@ run_classical_<dataset>.py
 run_cached_<dataset>.py
 ```
 
-### Cached baseline mode
+### Cached Mode
 
-The frozen ResNet features are computed once and reused while training the classical head.
+In cached mode, the frozen ResNet features are computed once and reused during classifier training.
 
-- Faster for repeated runs and hyperparameter sweeps
-- Measures head-training cost
-- Does not include repeated backbone inference in the reported runtime
+This mode:
 
-### Non-cached baseline mode
+- reduces repeated backbone computation;
+- supports repeated runs and hyperparameter studies;
+- measures classifier-head training cost.
 
-Images pass through preprocessing and ResNet-18 during every epoch.
+### Non-Cached Mode
 
-- Provides a more complete end-to-end runtime
-- Better timing reference for comparison with the full transfer pipeline
-- Slower even though backbone gradients remain disabled
+In non-cached mode, images pass through preprocessing and ResNet-18 during every epoch.
 
-Cached and non-cached runs should produce comparable predictive behavior, but their training times measure different workloads and should not be compared as if they were identical.
+This mode:
+
+- includes repeated backbone inference;
+- measures a larger portion of the transfer-learning pipeline;
+- requires more training time.
+
+Cached and non-cached training times measure different workloads and should be interpreted separately.
 
 ---
 
 ## Installation
 
+Clone the repository:
+
 ```bash
 git clone https://github.com/eBrain4Everyone/QTL-Benchmark.git
 cd QTL-Benchmark
+```
 
+Create a virtual environment:
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
+```
+
+Upgrade `pip`:
+
+```bash
 python -m pip install --upgrade pip
+```
+
+Install the main dependencies:
+
+```bash
 pip install torch torchvision pennylane numpy scikit-learn pandas matplotlib tqdm
 ```
 
-Some inference or noisy-backend experiments may additionally require:
+Some inference and noisy-backend experiments additionally require:
 
 ```bash
 pip install qiskit qiskit-aer
 ```
 
-For strict reproduction, use the same PyTorch, PennyLane, CUDA, and simulator versions as the original environment because version changes can affect runtime and differentiation behavior.
+For strict reproduction, match the PyTorch, PennyLane, CUDA, and simulator versions used in the original experiments, since version changes can affect runtime and differentiation behavior.
 
 ---
 
-## Running an Experiment
+## Running the Code
 
-Inspect the available options before launching a script:
+Check the available arguments before launching a training script:
 
 ```bash
 python train_dqn_qtl_fashionmnist.py --help
 ```
 
-A typical DQN-QTL command follows this form:
+### DQN-QTL Example
 
 ```bash
 python train_dqn_qtl_fashionmnist.py \
@@ -370,7 +439,7 @@ python train_dqn_qtl_fashionmnist.py \
   --device cuda
 ```
 
-The TLQNN/AE-CQTL depth study follows this form:
+### AE-CQTL / TLQNN Example
 
 ```bash
 python train_tlqnn_fashionmnist.py \
@@ -380,19 +449,19 @@ python train_tlqnn_fashionmnist.py \
   --batch_size 32
 ```
 
-Argument names can differ slightly across method families. Use each script’s `--help` output instead of assuming every command-line interface is identical.
+Argument names may differ between model families. Use the `--help` option for the selected script before launching a run.
 
 ---
 
 ## Running on Slurm
 
-Submit a launcher with:
+Submit a launcher using:
 
 ```bash
 sbatch <launcher>.sbatch
 ```
 
-For example:
+Examples:
 
 ```bash
 sbatch run_dqn_qtl.sbatch
@@ -400,48 +469,64 @@ sbatch run_tlqnn_array.sbatch
 sbatch run_variational_array.sbatch
 ```
 
-Monitor jobs with:
+Monitor jobs using:
 
 ```bash
 squeue -u "$USER"
+```
+
+or:
+
+```bash
 sacct -j <JOB_ID> --format=JobID,State,Elapsed,ExitCode
 ```
 
-The original experiments were run in an HPC environment with NVIDIA A100 GPUs. Hybrid simulation can still be CPU-heavy because the quantum simulator may evaluate circuits on CPU while ResNet operations run on GPU. Low GPU utilization does not necessarily indicate that the job has stalled.
+The original experiments were executed in an HPC environment with NVIDIA A100 GPUs.
+
+Quantum simulation may remain CPU-intensive even when classical backbone operations run on a GPU.
 
 ---
 
 ## Checkpoints and Resume Support
 
-Long-running experiments save a recovery checkpoint after completed epochs:
+Long-running experiments store recovery checkpoints after completed epochs.
+
+The main checkpoint file is:
 
 ```text
 last_checkpoint.pt
 ```
 
-Depending on the method, it contains:
+Depending on the method, the checkpoint may contain:
 
-- Current epoch
-- Classical and quantum model weights
-- Optimizer state
-- Scheduler state when used
-- Experiment configuration
+- current epoch;
+- classical model weights;
+- quantum model weights;
+- optimizer state;
+- scheduler state;
+- experiment configuration.
 
-Resume an interrupted run using the same configuration and output directory:
+Interrupted runs can be resumed using the same configuration and run directory:
 
 ```bash
 python <training_script>.py <same arguments> --resume
 ```
 
-The seed, qubit count, depth, and output location must identify the same run directory. Otherwise, the script may search for a different checkpoint.
+The seed, qubit count, circuit depth, and output directory must match the original run.
 
-The final `model.pt` file is intended for reuse or inference and may not contain the complete optimizer state required to resume training.
+The final:
+
+```text
+model.pt
+```
+
+file stores the trained model and may not contain the full optimizer state required to continue training.
 
 ---
 
 ## Output Structure
 
-A typical run directory contains:
+A representative run directory contains:
 
 ```text
 run_<index>_seed_<seed>_q<qubits>_d<depth>/
@@ -454,21 +539,23 @@ run_<index>_seed_<seed>_q<qubits>_d<depth>/
 
 | Output | Description |
 |---|---|
-| `config.json` | Resolved experiment settings |
-| `epoch_log.csv` | Per-epoch losses, metrics, and runtime |
+| `config.json` | Experiment configuration |
+| `epoch_log.csv` | Per-epoch loss, metrics, and runtime |
 | `last_checkpoint.pt` | Latest resumable training state |
-| `final_metrics.json` | Final metrics and experiment metadata |
+| `final_metrics.json` | Final metrics and run metadata |
 | `model.pt` | Final trained model |
-| `per_run_metrics.csv` | Results from individual seeds or repetitions |
+| `per_run_metrics.csv` | Metrics from individual seeds or repetitions |
 | `summary_metrics.json` | Mean and standard deviation across available runs |
 
-Use the raw JSON and CSV outputs for analysis rather than manually averaging rounded values from paper tables.
+Use the raw JSON and CSV files when aggregating results.
 
 ---
 
-## Evaluation
+## Evaluation Metrics
 
-### Predictive metrics
+### Predictive Metrics
+
+The benchmark reports:
 
 - Accuracy
 - Macro precision
@@ -476,65 +563,70 @@ Use the raw JSON and CSV outputs for analysis rather than manually averaging rou
 - Macro F1-score
 - ROC-AUC
 
-### Resource metrics
+### Resource Metrics
+
+The benchmark also records:
 
 - Total trainable parameters
 - Classical trainable parameters
 - Quantum trainable parameters
 - Qubit count
 - Circuit depth
-- Circuit size where available
+- Circuit size, where available
 - Training time
 
-Results are reported as mean ± standard deviation across seeds when repeated runs are available. A standard deviation of zero may indicate that only one completed run was available; it should not automatically be interpreted as perfect stability.
+Results are reported as mean ± standard deviation across seeds when repeated runs are available.
+
+A standard deviation of zero can indicate that only one completed run was available and does not necessarily indicate zero variation across repeated experiments.
 
 ---
 
-## Reproduction Checklist
+## Reproducing the Results
 
-For a controlled reproduction:
+For controlled reproduction:
 
 1. Confirm the dataset path and split.
 2. Use the same image preprocessing and ImageNet normalization.
 3. Keep the pretrained ResNet-18 backbone frozen.
-4. Match the method-specific qubit and depth settings.
+4. Match the method-specific qubit count and circuit depth.
 5. Match the optimizer, learning rate, weight decay, scheduler, batch size, and loss.
-6. Preserve any balanced-subset restriction used by that configuration.
-7. Run seeds `42`, `123`, and `600` when computationally feasible.
+6. Preserve any balanced-subset restriction used by the selected configuration.
+7. Use seeds `42`, `123`, and `600` when computational resources permit.
 8. Record the actual number of completed epochs.
-9. Aggregate the full-precision result files.
-10. Report predictive performance together with computational cost.
+9. Aggregate the full-precision JSON and CSV outputs.
+10. Report predictive metrics alongside computational and quantum-resource metrics.
 
 ---
 
-## Interpretation Notes
+## Notes
 
-- No single QTL family is expected to dominate every dataset.
-- Strong performance from a QTL model does not by itself establish quantum utility; the frozen backbone and classical baselines must be considered.
-- Increasing qubit count or depth can improve one dataset while offering little benefit on another.
-- AE-CQTL uses 9 qubits because its 512-dimensional amplitude encoding requires them, not because 9 qubits are part of the general benchmark budget.
-- CIFAR-10 results cover selected configurations only.
-- Some runs ended before 80 epochs and are labeled accordingly in the paper.
-- Cached and non-cached classical runtimes are not directly equivalent.
-- Quantum simulation time depends strongly on simulator implementation, circuit width, circuit depth, batch handling, and available hardware.
+- AE-CQTL uses 9 qubits because the 512-dimensional feature representation is amplitude encoded.
+- CIFAR-10 experiments cover selected configurations only.
+- Some runs finish before the 80-epoch training budget.
+- Cached and non-cached classical runtimes measure different workloads.
+- Quantum simulation cost depends strongly on circuit width, circuit depth, simulator implementation, batching strategy, and available hardware.
 
-For architecture-level details, exact gate sequences, observables, argument definitions, and experiment-specific exceptions, inspect the corresponding training script and the accompanying paper.
+For gate sequences, observables, argument definitions, and experiment-specific settings, refer to the corresponding training script and the paper.
 
 ---
 
-## Paper
+## Citation
 
-This repository accompanies:
+If you use this repository or benchmark in your research, please cite:
 
-> **Towards Fair Benchmarking of Quantum Transfer Learning**
+```bibtex
+@article{innan2026towards,
+  title={Towards Fair Benchmarking of Quantum Transfer Learning for Visual Classification},
+  author={Innan, Nouhaila and Rehman, Saim and Shafique, Muhammad},
+  journal={arXiv preprint arXiv:2605.19417},
+  year={2026}
+}
+```
 
-The paper contains the complete methodology, controlled comparison protocol, quantitative results, circuit-depth analysis, resource comparison, and discussion of current QTL limitations.
-
-Please use the final publication metadata when citing this work.
+The IEEE QAI 2026 publication information can replace the arXiv entry once the final proceedings metadata and DOI are available.
 
 ---
 
-## Research Code Notice
+## License
 
-This repository contains research code and experimental artifacts. Some paths, resource requests, and Slurm settings reflect the original HPC environment. Review the selected script and launcher before starting a large experiment, and begin with a reduced sample or epoch count when adapting the code to a new system.
-
+This project is released under the **MIT License**. See [LICENSE](LICENSE) for details.
